@@ -27,7 +27,7 @@ apply from: "$flutterRoot/packages/flutter_tools/gradle/flutter.gradle"
 
 android {
     namespace "com.bdhealthplus.swasti_app"
-    compileSdkVersion flutter.compileSdkVersion
+    compileSdkVersion 34 // flutter_secure_storage requires 34; flutter.compileSdkVersion (33) is too low
     ndkVersion flutter.ndkVersion
 
     compileOptions {
@@ -48,7 +48,7 @@ android {
         applicationId "com.bdhealthplus.swasti_app"
         // You can update the following values to match your application needs.
         // For more information, see: https://docs.flutter.dev/deployment/android#reviewing-the-gradle-build-configuration.
-        minSdkVersion flutter.minSdkVersion
+        minSdkVersion 23 // flutter_secure_storage requires >= 19 to build, >= 23 for EncryptedSharedPreferences at runtime
         targetSdkVersion flutter.targetSdkVersion
         versionCode flutterVersionCode.toInteger()
         versionName flutterVersionName
