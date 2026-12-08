@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../../core/app_theme.dart';
 import '../../../core/providers.dart';
 import '../../../widgets/error_banner.dart';
 import '../../../widgets/loading_button.dart';
@@ -50,7 +49,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    const Icon(Icons.local_hospital, size: 48, color: AppColors.brand),
+                    const Image(image: AssetImage('assets/branding/logo.png'), width: 64, height: 64),
                     const SizedBox(height: 12),
                     const Text('Swasti Health', style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold), textAlign: TextAlign.center),
                     const SizedBox(height: 4),

@@ -13,7 +13,7 @@ class SplashScreen extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(Icons.local_hospital, size: 56, color: AppColors.brand),
+            Image(image: AssetImage('assets/branding/logo.png'), width: 72, height: 72),
             SizedBox(height: 16),
             Text(
               'Swasti Health',
