@@ -7,6 +7,8 @@ import '../../../widgets/error_banner.dart';
 import '../../../widgets/loading_button.dart';
 import '../auth_controller.dart';
 
+enum _LoginMode { admin, doctor }
+
 class LoginScreen extends ConsumerStatefulWidget {
   const LoginScreen({super.key});
 
@@ -19,6 +21,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
   bool _obscure = true;
+  _LoginMode _mode = _LoginMode.admin;
 
   @override
   void dispose() {
@@ -36,6 +39,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   Widget build(BuildContext context) {
     final auth = ref.watch(authControllerProvider);
     final isLoading = auth.status == AuthStatus.authenticating;
+    final isDoctor = _mode == _LoginMode.doctor;
 
     return Scaffold(
       body: SafeArea(
@@ -54,7 +58,16 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                     const Text('Swasti Health', style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold), textAlign: TextAlign.center),
                     const SizedBox(height: 4),
                     const Text('Sign in to continue', textAlign: TextAlign.center, style: TextStyle(color: Colors.grey)),
-                    const SizedBox(height: 24),
+                    const SizedBox(height: 20),
+                    SegmentedButton<_LoginMode>(
+                      segments: const [
+                        ButtonSegment(value: _LoginMode.admin, label: Text('Staff / Admin'), icon: Icon(Icons.admin_panel_settings)),
+                        ButtonSegment(value: _LoginMode.doctor, label: Text('Doctor'), icon: Icon(Icons.medical_services)),
+                      ],
+                      selected: {_mode},
+                      onSelectionChanged: (selection) => setState(() => _mode = selection.first),
+                    ),
+                    const SizedBox(height: 20),
                     if (auth.error != null) ErrorBanner(auth.error!),
                     TextFormField(
                       controller: _emailController,
@@ -78,15 +91,31 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                       onFieldSubmitted: (_) => _submit(),
                     ),
                     const SizedBox(height: 8),
-                    Align(
-                      alignment: Alignment.centerRight,
-                      child: TextButton(
-                        onPressed: () => context.push('/forgot-password'),
-                        child: const Text('Forgot password?'),
+                    // Forgot-password is only surfaced for doctors, per product
+                    // decision — admin/staff credentials are managed by HR/IT.
+                    if (isDoctor)
+                      Align(
+                        alignment: Alignment.centerRight,
+                        child: TextButton(
+                          onPressed: () => context.push('/forgot-password'),
+                          child: const Text('Forgot password?'),
+                        ),
                       ),
-                    ),
                     const SizedBox(height: 8),
                     LoadingButton(isLoading: isLoading, onPressed: _submit, label: 'Log in'),
+                    if (isDoctor) ...[
+                      const SizedBox(height: 16),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          const Text("Not registered yet?"),
+                          TextButton(
+                            onPressed: () => context.push('/doctor-register'),
+                            child: const Text('Register as a doctor'),
+                          ),
+                        ],
+                      ),
+                    ],
                   ],
                 ),
               ),
