@@ -29,13 +29,6 @@ class WelcomeScreen extends StatelessWidget {
                   const Text('Continue as', style: TextStyle(color: Colors.grey)),
                   const SizedBox(height: 32),
                   _RoleCard(
-                    icon: Icons.admin_panel_settings,
-                    title: 'Admin / Staff Login',
-                    subtitle: 'Operations, bookings, finance & more',
-                    onTap: () => context.push('/login?role=admin'),
-                  ),
-                  const SizedBox(height: 14),
-                  _RoleCard(
                     icon: Icons.medical_services,
                     title: 'Doctor Login',
                     subtitle: 'Consultations, prescriptions & schedule',
@@ -47,6 +40,11 @@ class WelcomeScreen extends StatelessWidget {
                     title: 'Nurse Login',
                     subtitle: 'Home visits & patient care',
                     onTap: () => context.push('/login?role=nurse'),
+                  ),
+                  const SizedBox(height: 28),
+                  TextButton(
+                    onPressed: () => context.push('/login?role=admin'),
+                    child: const Text('Staff / Admin login'),
                   ),
                 ],
               ),
