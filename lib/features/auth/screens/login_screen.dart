@@ -7,10 +7,15 @@ import '../../../widgets/error_banner.dart';
 import '../../../widgets/loading_button.dart';
 import '../auth_controller.dart';
 
-enum _LoginMode { admin, doctor }
+/// Which of the three entry points on [WelcomeScreen] brought the user here.
+/// Admin/staff credentials are managed by HR/IT so there's no self-service
+/// forgot-password or registration for that role — only doctors and nurses
+/// get those.
+enum LoginRole { admin, doctor, nurse }
 
 class LoginScreen extends ConsumerStatefulWidget {
-  const LoginScreen({super.key});
+  final LoginRole role;
+  const LoginScreen({super.key, required this.role});
 
   @override
   ConsumerState<LoginScreen> createState() => _LoginScreenState();
@@ -21,7 +26,6 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
   bool _obscure = true;
-  _LoginMode _mode = _LoginMode.admin;
 
   @override
   void dispose() {
@@ -35,13 +39,25 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     ref.read(authControllerProvider.notifier).login(_emailController.text.trim(), _passwordController.text);
   }
 
+  String get _title {
+    switch (widget.role) {
+      case LoginRole.admin:
+        return 'Staff / Admin Login';
+      case LoginRole.doctor:
+        return 'Doctor Login';
+      case LoginRole.nurse:
+        return 'Nurse Login';
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final auth = ref.watch(authControllerProvider);
     final isLoading = auth.status == AuthStatus.authenticating;
-    final isDoctor = _mode == _LoginMode.doctor;
+    final showSelfService = widget.role != LoginRole.admin;
 
     return Scaffold(
+      appBar: AppBar(title: Text(_title)),
       body: SafeArea(
         child: Center(
           child: SingleChildScrollView(
@@ -55,18 +71,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                   children: [
                     const Image(image: AssetImage('assets/branding/logo.png'), width: 64, height: 64),
                     const SizedBox(height: 12),
-                    const Text('Swasti Health', style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold), textAlign: TextAlign.center),
-                    const SizedBox(height: 4),
-                    const Text('Sign in to continue', textAlign: TextAlign.center, style: TextStyle(color: Colors.grey)),
-                    const SizedBox(height: 20),
-                    SegmentedButton<_LoginMode>(
-                      segments: const [
-                        ButtonSegment(value: _LoginMode.admin, label: Text('Staff / Admin'), icon: Icon(Icons.admin_panel_settings)),
-                        ButtonSegment(value: _LoginMode.doctor, label: Text('Doctor'), icon: Icon(Icons.medical_services)),
-                      ],
-                      selected: {_mode},
-                      onSelectionChanged: (selection) => setState(() => _mode = selection.first),
-                    ),
+                    Text(_title, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold), textAlign: TextAlign.center),
                     const SizedBox(height: 20),
                     if (auth.error != null) ErrorBanner(auth.error!),
                     TextFormField(
@@ -91,9 +96,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                       onFieldSubmitted: (_) => _submit(),
                     ),
                     const SizedBox(height: 8),
-                    // Forgot-password is only surfaced for doctors, per product
-                    // decision — admin/staff credentials are managed by HR/IT.
-                    if (isDoctor)
+                    if (showSelfService)
                       Align(
                         alignment: Alignment.centerRight,
                         child: TextButton(
@@ -103,7 +106,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                       ),
                     const SizedBox(height: 8),
                     LoadingButton(isLoading: isLoading, onPressed: _submit, label: 'Log in'),
-                    if (isDoctor) ...[
+                    if (widget.role == LoginRole.doctor) ...[
                       const SizedBox(height: 16),
                       Row(
                         mainAxisAlignment: MainAxisAlignment.center,
@@ -112,6 +115,19 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                           TextButton(
                             onPressed: () => context.push('/doctor-register'),
                             child: const Text('Register as a doctor'),
+                          ),
+                        ],
+                      ),
+                    ],
+                    if (widget.role == LoginRole.nurse) ...[
+                      const SizedBox(height: 16),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          const Text("Not registered yet?"),
+                          TextButton(
+                            onPressed: () => context.push('/nurse-register'),
+                            child: const Text('Register as a nurse'),
                           ),
                         ],
                       ),

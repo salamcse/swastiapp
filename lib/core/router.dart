@@ -6,9 +6,11 @@ import '../features/auth/auth_controller.dart';
 import '../features/auth/screens/doctor_register_screen.dart';
 import '../features/auth/screens/forgot_password_screen.dart';
 import '../features/auth/screens/login_screen.dart';
+import '../features/auth/screens/nurse_register_screen.dart';
 import '../features/auth/screens/reset_password_screen.dart';
 import '../features/auth/screens/splash_screen.dart';
 import '../features/auth/screens/two_factor_screen.dart';
+import '../features/auth/screens/welcome_screen.dart';
 import '../features/bookings/screens/booking_detail_screen.dart';
 import '../features/bookings/screens/booking_form_screen.dart';
 import '../features/bookings/screens/bookings_screen.dart';
@@ -54,7 +56,14 @@ final routerProvider = Provider<GoRouter>((ref) {
     redirect: (context, state) {
       final auth = ref.read(authControllerProvider);
       final loc = state.matchedLocation;
-      const publicLocations = ['/login', '/forgot-password', '/reset-password', '/doctor-register'];
+      const publicLocations = [
+        '/welcome',
+        '/login',
+        '/forgot-password',
+        '/reset-password',
+        '/doctor-register',
+        '/nurse-register',
+      ];
 
       if (auth.status == AuthStatus.unknown) {
         return loc == '/splash' ? null : '/splash';
@@ -66,18 +75,30 @@ final routerProvider = Provider<GoRouter>((ref) {
         return loc == '/two-factor' ? null : '/two-factor';
       }
       if (auth.status == AuthStatus.unauthenticated) {
-        return publicLocations.contains(loc) ? null : '/login';
+        return publicLocations.contains(loc) ? null : '/welcome';
       }
       // AuthStatus.authenticated
-      if (loc == '/login' || loc == '/splash' || loc == '/two-factor') return '/home';
+      if (loc == '/welcome' || loc == '/login' || loc == '/splash' || loc == '/two-factor') return '/home';
       return null;
     },
     routes: [
       GoRoute(path: '/splash', builder: (context, state) => const SplashScreen()),
-      GoRoute(path: '/login', builder: (context, state) => const LoginScreen()),
+      GoRoute(path: '/welcome', builder: (context, state) => const WelcomeScreen()),
+      GoRoute(
+        path: '/login',
+        builder: (context, state) {
+          final roleParam = state.uri.queryParameters['role'];
+          final role = LoginRole.values.firstWhere(
+            (r) => r.name == roleParam,
+            orElse: () => LoginRole.admin,
+          );
+          return LoginScreen(role: role);
+        },
+      ),
       GoRoute(path: '/two-factor', builder: (context, state) => const TwoFactorScreen()),
       GoRoute(path: '/forgot-password', builder: (context, state) => const ForgotPasswordScreen()),
       GoRoute(path: '/doctor-register', builder: (context, state) => const DoctorRegisterScreen()),
+      GoRoute(path: '/nurse-register', builder: (context, state) => const NurseRegisterScreen()),
       GoRoute(
         path: '/reset-password',
         builder: (context, state) => ResetPasswordScreen(

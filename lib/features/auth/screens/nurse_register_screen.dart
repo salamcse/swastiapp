@@ -1,0 +1,212 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../../core/api_exception.dart';
+import '../../../widgets/error_banner.dart';
+import '../../../widgets/loading_button.dart';
+import '../nurse_registration_repository.dart';
+
+const _weekDays = ['Sat', 'Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri'];
+
+class NurseRegisterScreen extends ConsumerStatefulWidget {
+  const NurseRegisterScreen({super.key});
+
+  @override
+  ConsumerState<NurseRegisterScreen> createState() => _NurseRegisterScreenState();
+}
+
+class _NurseRegisterScreenState extends ConsumerState<NurseRegisterScreen> {
+  final _formKey = GlobalKey<FormState>();
+  final _name = TextEditingController();
+  final _email = TextEditingController();
+  final _phone = TextEditingController();
+  final _password = TextEditingController();
+  final _passwordConfirmation = TextEditingController();
+  final _registrationNumber = TextEditingController();
+  final _qualification = TextEditingController();
+  final _experienceYears = TextEditingController();
+  final _serviceArea = TextEditingController();
+  final _emergencyContact = TextEditingController();
+  final _nursingSpecialties = TextEditingController();
+  final _notes = TextEditingController();
+  final Set<String> _availableDays = {..._weekDays};
+
+  bool _isSubmitting = false;
+  String? _error;
+  bool _submitted = false;
+
+  Future<void> _submit() async {
+    if (!_formKey.currentState!.validate()) return;
+    setState(() {
+      _isSubmitting = true;
+      _error = null;
+    });
+    try {
+      await ref.read(nurseRegistrationRepositoryProvider).register({
+        'name': _name.text.trim(),
+        'email': _email.text.trim(),
+        'phone': _phone.text.trim(),
+        'password': _password.text,
+        'password_confirmation': _passwordConfirmation.text,
+        'registration_number': _registrationNumber.text.trim(),
+        'qualification': _qualification.text.trim(),
+        'experience_years': int.tryParse(_experienceYears.text) ?? 0,
+        'service_area': _serviceArea.text.trim(),
+        if (_emergencyContact.text.isNotEmpty) 'emergency_contact': _emergencyContact.text.trim(),
+        if (_nursingSpecialties.text.isNotEmpty)
+          'nursing_specialties': _nursingSpecialties.text.split(',').map((s) => s.trim()).where((s) => s.isNotEmpty).toList(),
+        'available_days': _availableDays.toList(),
+        if (_notes.text.isNotEmpty) 'notes': _notes.text.trim(),
+      });
+      setState(() => _submitted = true);
+    } on ApiException catch (e) {
+      setState(() => _error = e.firstErrorOrMessage);
+    } finally {
+      if (mounted) setState(() => _isSubmitting = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_submitted) {
+      return Scaffold(
+        appBar: AppBar(title: const Text('Registration submitted')),
+        body: Center(
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(Icons.check_circle, size: 56, color: Colors.green),
+                const SizedBox(height: 16),
+                const Text(
+                  'Thanks! Your registration has been submitted.\nAn admin will review and approve your account before you can log in.',
+                  textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: 20),
+                FilledButton(onPressed: () => Navigator.pop(context), child: const Text('Back to login')),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
+
+    return Scaffold(
+      appBar: AppBar(title: const Text('Nurse registration')),
+      body: Form(
+        key: _formKey,
+        child: ListView(
+          padding: const EdgeInsets.all(16),
+          children: [
+            if (_error != null) ErrorBanner(_error!),
+            TextFormField(
+              controller: _name,
+              decoration: const InputDecoration(labelText: 'Full name *', border: OutlineInputBorder()),
+              validator: (v) => (v == null || v.isEmpty) ? 'Required' : null,
+            ),
+            const SizedBox(height: 12),
+            TextFormField(
+              controller: _email,
+              keyboardType: TextInputType.emailAddress,
+              decoration: const InputDecoration(labelText: 'Email *', border: OutlineInputBorder()),
+              validator: (v) => (v == null || v.isEmpty) ? 'Required' : null,
+            ),
+            const SizedBox(height: 12),
+            TextFormField(
+              controller: _phone,
+              decoration: const InputDecoration(labelText: 'Phone *', border: OutlineInputBorder()),
+              validator: (v) => (v == null || v.isEmpty) ? 'Required' : null,
+            ),
+            const SizedBox(height: 12),
+            TextFormField(
+              controller: _password,
+              obscureText: true,
+              decoration: const InputDecoration(labelText: 'Password *', border: OutlineInputBorder()),
+              validator: (v) => (v == null || v.length < 8) ? 'At least 8 characters' : null,
+            ),
+            const SizedBox(height: 12),
+            TextFormField(
+              controller: _passwordConfirmation,
+              obscureText: true,
+              decoration: const InputDecoration(labelText: 'Confirm password *', border: OutlineInputBorder()),
+              validator: (v) => v != _password.text ? 'Passwords do not match' : null,
+            ),
+            const SizedBox(height: 16),
+            TextFormField(
+              controller: _registrationNumber,
+              decoration: const InputDecoration(labelText: 'Nursing registration number *', border: OutlineInputBorder()),
+              validator: (v) => (v == null || v.isEmpty) ? 'Required' : null,
+            ),
+            const SizedBox(height: 12),
+            TextFormField(
+              controller: _qualification,
+              decoration: const InputDecoration(labelText: 'Qualification *', border: OutlineInputBorder()),
+              validator: (v) => (v == null || v.isEmpty) ? 'Required' : null,
+            ),
+            const SizedBox(height: 12),
+            TextFormField(
+              controller: _experienceYears,
+              keyboardType: TextInputType.number,
+              decoration: const InputDecoration(labelText: 'Years of experience *', border: OutlineInputBorder()),
+              validator: (v) => (v == null || v.isEmpty) ? 'Required' : null,
+            ),
+            const SizedBox(height: 12),
+            TextFormField(
+              controller: _serviceArea,
+              decoration: const InputDecoration(labelText: 'Service area *', border: OutlineInputBorder()),
+              validator: (v) => (v == null || v.isEmpty) ? 'Required' : null,
+            ),
+            const SizedBox(height: 12),
+            TextFormField(
+              controller: _emergencyContact,
+              decoration: const InputDecoration(labelText: 'Emergency contact', border: OutlineInputBorder()),
+            ),
+            const SizedBox(height: 12),
+            TextFormField(
+              controller: _nursingSpecialties,
+              decoration: const InputDecoration(
+                labelText: 'Nursing specialties',
+                hintText: 'e.g. wound care, geriatric care',
+                border: OutlineInputBorder(),
+              ),
+            ),
+            const SizedBox(height: 16),
+            const Text('Available days', style: TextStyle(fontWeight: FontWeight.w600)),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 8,
+              children: _weekDays
+                  .map((day) => FilterChip(
+                        label: Text(day),
+                        selected: _availableDays.contains(day),
+                        onSelected: (selected) => setState(() {
+                          if (selected) {
+                            _availableDays.add(day);
+                          } else {
+                            _availableDays.remove(day);
+                          }
+                        }),
+                      ))
+                  .toList(),
+            ),
+            const SizedBox(height: 16),
+            TextFormField(
+              controller: _notes,
+              decoration: const InputDecoration(labelText: 'Notes', border: OutlineInputBorder()),
+              maxLines: 3,
+            ),
+            const SizedBox(height: 20),
+            LoadingButton(isLoading: _isSubmitting, onPressed: _submit, label: 'Submit registration'),
+            const SizedBox(height: 8),
+            const Text(
+              'Your account stays inactive until an admin approves your registration.',
+              textAlign: TextAlign.center,
+              style: TextStyle(color: Colors.grey, fontSize: 12),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
