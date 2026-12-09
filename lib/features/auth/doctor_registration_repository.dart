@@ -1,8 +1,11 @@
+import 'dart:io';
+
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/api_client.dart';
 import '../../core/api_exception.dart';
+import '../../core/multipart_helper.dart';
 import '../../core/providers.dart';
 import '../../models/specialty.dart';
 
@@ -20,12 +23,25 @@ class DoctorRegistrationRepository {
     }
   }
 
-  /// Mirrors the public website's /doctor-register form. No photo upload
-  /// here (kept out to avoid needing camera/storage permissions on mobile) —
-  /// admins can still attach one later from the admin panel.
-  Future<void> register(Map<String, dynamic> data) async {
+  /// Mirrors the public website's /doctor-register form, including NID and
+  /// certificate uploads (stored privately server-side, admin-reviewed).
+  Future<void> register(
+    Map<String, dynamic> fields, {
+    required File nidFront,
+    required File nidBack,
+    required List<File> educationalCertificates,
+    required List<File> trainingCertificates,
+  }) async {
     try {
-      await _client.dio.post('/doctor-register', data: data);
+      final formData = await MultipartBuilder.build(
+        fields: fields,
+        singleFiles: {'nid_front': nidFront, 'nid_back': nidBack},
+        multiFiles: {
+          'educational_certificates': educationalCertificates,
+          'training_certificates': trainingCertificates,
+        },
+      );
+      await _client.dio.post('/doctor-register', data: formData);
     } on DioException catch (e) {
       throw ApiException.fromDioError(e);
     }

@@ -1,8 +1,11 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/api_exception.dart';
 import '../../../models/specialty.dart';
+import '../../../widgets/document_picker_field.dart';
 import '../../../widgets/error_banner.dart';
 import '../../../widgets/loading_button.dart';
 import '../doctor_registration_repository.dart';
@@ -29,9 +32,22 @@ class _DoctorRegisterScreenState extends ConsumerState<DoctorRegisterScreen> {
   final _experienceYears = TextEditingController();
   final _consultationFee = TextEditingController();
   final _serviceArea = TextEditingController();
+  final _currentHospital = TextEditingController();
+  final _bkashNumber = TextEditingController();
+  final _bankName = TextEditingController();
+  final _bankAccountName = TextEditingController();
+  final _bankAccountNumber = TextEditingController();
+  final _bankBranch = TextEditingController();
+  final _nidNumber = TextEditingController();
   final _bio = TextEditingController();
   String _consultationMode = 'online';
+  String _payoutMethod = 'bkash';
   final Set<String> _availableDays = {'Sat', 'Sun', 'Mon', 'Tue', 'Wed', 'Thu'};
+
+  File? _nidFront;
+  File? _nidBack;
+  List<File> _educationalCertificates = [];
+  List<File> _trainingCertificates = [];
 
   List<Specialty> _specialties = [];
   int? _specialtyId;
@@ -66,28 +82,56 @@ class _DoctorRegisterScreenState extends ConsumerState<DoctorRegisterScreen> {
       setState(() => _error = 'Select a specialty.');
       return;
     }
+    if (_nidFront == null || _nidBack == null) {
+      setState(() => _error = 'Upload both sides of your NID.');
+      return;
+    }
+    if (_educationalCertificates.isEmpty) {
+      setState(() => _error = 'Upload at least one educational certificate.');
+      return;
+    }
+    if (_trainingCertificates.isEmpty) {
+      setState(() => _error = 'Upload at least one training certificate.');
+      return;
+    }
     setState(() {
       _isSubmitting = true;
       _error = null;
     });
     try {
-      await ref.read(doctorRegistrationRepositoryProvider).register({
-        'name': _name.text.trim(),
-        'email': _email.text.trim(),
-        'phone': _phone.text.trim(),
-        'password': _password.text,
-        'password_confirmation': _passwordConfirmation.text,
-        'specialty_id': _specialtyId,
-        'bmdc_number': _bmdcNumber.text.trim(),
-        'qualifications': _qualifications.text.trim(),
-        if (_designation.text.isNotEmpty) 'designation': _designation.text.trim(),
-        'experience_years': int.tryParse(_experienceYears.text) ?? 0,
-        'consultation_fee': int.tryParse(_consultationFee.text) ?? 0,
-        'consultation_mode': _consultationMode,
-        if (_serviceArea.text.isNotEmpty) 'service_area': _serviceArea.text.trim(),
-        'available_days': _availableDays.toList(),
-        if (_bio.text.isNotEmpty) 'bio': _bio.text.trim(),
-      });
+      await ref.read(doctorRegistrationRepositoryProvider).register(
+        {
+          'name': _name.text.trim(),
+          'email': _email.text.trim(),
+          'phone': _phone.text.trim(),
+          'password': _password.text,
+          'password_confirmation': _passwordConfirmation.text,
+          'specialty_id': _specialtyId,
+          'bmdc_number': _bmdcNumber.text.trim(),
+          'qualifications': _qualifications.text.trim(),
+          if (_designation.text.isNotEmpty) 'designation': _designation.text.trim(),
+          'experience_years': int.tryParse(_experienceYears.text) ?? 0,
+          'consultation_fee': int.tryParse(_consultationFee.text) ?? 0,
+          'consultation_mode': _consultationMode,
+          if (_serviceArea.text.isNotEmpty) 'service_area': _serviceArea.text.trim(),
+          'current_hospital': _currentHospital.text.trim(),
+          'payout_method': _payoutMethod,
+          if (_payoutMethod == 'bkash') 'bkash_number': _bkashNumber.text.trim(),
+          if (_payoutMethod == 'bank') ...{
+            'bank_name': _bankName.text.trim(),
+            'bank_account_name': _bankAccountName.text.trim(),
+            'bank_account_number': _bankAccountNumber.text.trim(),
+            if (_bankBranch.text.isNotEmpty) 'bank_branch': _bankBranch.text.trim(),
+          },
+          'nid_number': _nidNumber.text.trim(),
+          'bio': _bio.text.trim(),
+          'available_days': _availableDays.toList(),
+        },
+        nidFront: _nidFront!,
+        nidBack: _nidBack!,
+        educationalCertificates: _educationalCertificates,
+        trainingCertificates: _trainingCertificates,
+      );
       setState(() => _submitted = true);
     } on ApiException catch (e) {
       setState(() => _error = e.firstErrorOrMessage);
@@ -217,6 +261,88 @@ class _DoctorRegisterScreenState extends ConsumerState<DoctorRegisterScreen> {
                     controller: _serviceArea,
                     decoration: const InputDecoration(labelText: 'Service area', border: OutlineInputBorder()),
                   ),
+                  const SizedBox(height: 12),
+                  TextFormField(
+                    controller: _currentHospital,
+                    decoration: const InputDecoration(labelText: 'Current hospital / workplace *', border: OutlineInputBorder()),
+                    validator: (v) => (v == null || v.isEmpty) ? 'Required' : null,
+                  ),
+                  const SizedBox(height: 16),
+                  const Text('Payout method', style: TextStyle(fontWeight: FontWeight.w600)),
+                  RadioListTile<String>(
+                    contentPadding: EdgeInsets.zero,
+                    title: const Text('bKash'),
+                    value: 'bkash',
+                    groupValue: _payoutMethod,
+                    onChanged: (v) => setState(() => _payoutMethod = v!),
+                  ),
+                  RadioListTile<String>(
+                    contentPadding: EdgeInsets.zero,
+                    title: const Text('Bank transfer'),
+                    value: 'bank',
+                    groupValue: _payoutMethod,
+                    onChanged: (v) => setState(() => _payoutMethod = v!),
+                  ),
+                  if (_payoutMethod == 'bkash')
+                    TextFormField(
+                      controller: _bkashNumber,
+                      decoration: const InputDecoration(labelText: 'bKash number *', border: OutlineInputBorder()),
+                      validator: (v) => (_payoutMethod == 'bkash' && (v == null || v.isEmpty)) ? 'Required' : null,
+                    )
+                  else ...[
+                    TextFormField(
+                      controller: _bankName,
+                      decoration: const InputDecoration(labelText: 'Bank name *', border: OutlineInputBorder()),
+                      validator: (v) => (_payoutMethod == 'bank' && (v == null || v.isEmpty)) ? 'Required' : null,
+                    ),
+                    const SizedBox(height: 12),
+                    TextFormField(
+                      controller: _bankAccountName,
+                      decoration: const InputDecoration(labelText: 'Account name *', border: OutlineInputBorder()),
+                      validator: (v) => (_payoutMethod == 'bank' && (v == null || v.isEmpty)) ? 'Required' : null,
+                    ),
+                    const SizedBox(height: 12),
+                    TextFormField(
+                      controller: _bankAccountNumber,
+                      decoration: const InputDecoration(labelText: 'Account number *', border: OutlineInputBorder()),
+                      validator: (v) => (_payoutMethod == 'bank' && (v == null || v.isEmpty)) ? 'Required' : null,
+                    ),
+                    const SizedBox(height: 12),
+                    TextFormField(
+                      controller: _bankBranch,
+                      decoration: const InputDecoration(labelText: 'Branch', border: OutlineInputBorder()),
+                    ),
+                  ],
+                  const SizedBox(height: 16),
+                  TextFormField(
+                    controller: _nidNumber,
+                    decoration: const InputDecoration(labelText: 'NID number *', border: OutlineInputBorder()),
+                    validator: (v) => (v == null || v.isEmpty) ? 'Required' : null,
+                  ),
+                  const SizedBox(height: 12),
+                  SingleDocumentPickerField(
+                    label: 'NID front photo *',
+                    value: _nidFront,
+                    onChanged: (f) => setState(() => _nidFront = f),
+                  ),
+                  const SizedBox(height: 12),
+                  SingleDocumentPickerField(
+                    label: 'NID back photo *',
+                    value: _nidBack,
+                    onChanged: (f) => setState(() => _nidBack = f),
+                  ),
+                  const SizedBox(height: 16),
+                  MultiDocumentPickerField(
+                    label: 'Educational certificates *',
+                    values: _educationalCertificates,
+                    onChanged: (files) => setState(() => _educationalCertificates = files),
+                  ),
+                  const SizedBox(height: 16),
+                  MultiDocumentPickerField(
+                    label: 'Training certificates *',
+                    values: _trainingCertificates,
+                    onChanged: (files) => setState(() => _trainingCertificates = files),
+                  ),
                   const SizedBox(height: 16),
                   const Text('Available days', style: TextStyle(fontWeight: FontWeight.w600)),
                   const SizedBox(height: 8),
@@ -239,8 +365,9 @@ class _DoctorRegisterScreenState extends ConsumerState<DoctorRegisterScreen> {
                   const SizedBox(height: 16),
                   TextFormField(
                     controller: _bio,
-                    decoration: const InputDecoration(labelText: 'Short bio', border: OutlineInputBorder()),
+                    decoration: const InputDecoration(labelText: 'Bio *', border: OutlineInputBorder()),
                     maxLines: 3,
+                    validator: (v) => (v == null || v.isEmpty) ? 'Required' : null,
                   ),
                   const SizedBox(height: 20),
                   LoadingButton(isLoading: _isSubmitting, onPressed: _submit, label: 'Submit registration'),
