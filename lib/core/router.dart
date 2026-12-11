@@ -19,6 +19,8 @@ import '../features/clinical/screens/nursing_screen.dart';
 import '../features/clinical/screens/pathology_screen.dart';
 import '../features/clinical/screens/radiology_screen.dart';
 import '../features/dashboard/home_screen.dart';
+import '../features/doctor/screens/doctor_portal_screen.dart';
+import '../features/doctor/screens/prescription_print_screen.dart';
 import '../features/finance/screens/commissions_screen.dart';
 import '../features/finance/screens/expenses_screen.dart';
 import '../features/finance/screens/finance_reports_screen.dart';
@@ -113,6 +115,21 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/assignments/detail',
         builder: (context, state) => AssignmentDetailScreen(assignment: state.extra as BookingAssignment),
+      ),
+
+      // Doctor Portal (Booked Patients, Digital Rx Pad, Prescriptions History, Print).
+      GoRoute(
+        path: '/doctor',
+        builder: (context, state) {
+          final tab = int.tryParse(state.uri.queryParameters['tab'] ?? '') ?? 0;
+          return DoctorPortalScreen(initialTab: tab);
+        },
+      ),
+      GoRoute(
+        path: '/doctor/prescriptions/:id/print',
+        builder: (context, state) => PrescriptionPrintScreen(
+          prescriptionId: int.parse(state.pathParameters['id']!),
+        ),
       ),
 
       // Patients.

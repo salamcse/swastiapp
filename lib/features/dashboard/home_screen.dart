@@ -6,6 +6,7 @@ import '../../core/app_theme.dart';
 import '../../core/providers.dart';
 import '../../core/roles.dart';
 import '../../models/user.dart';
+import '../doctor/screens/doctor_portal_screen.dart';
 
 class _Tile {
   final String title;
@@ -23,6 +24,11 @@ class HomeScreen extends ConsumerWidget {
     final auth = ref.watch(authControllerProvider);
     final user = auth.user;
     if (user == null) return const SizedBox.shrink();
+
+    // Mirror web /dashboard redirect: doctors land directly in the Doctor Portal.
+    if (user.isDoctor && !user.isAdminStaff) {
+      return const DoctorPortalScreen(isRootHome: true);
+    }
 
     final tiles = _tilesFor(user);
 
@@ -103,6 +109,9 @@ class HomeScreen extends ConsumerWidget {
 
   List<_Tile> _tilesFor(User user) {
     final tiles = <_Tile>[];
+    if (user.isDoctor || user.hasAnyRole([Roles.superAdmin])) {
+      tiles.add(const _Tile('Doctor Portal', Icons.medical_information, '/doctor', color: Color(0xFF1D6FA5)));
+    }
     if (user.isProvider) {
       tiles.add(const _Tile('My Jobs', Icons.assignment_turned_in, '/assignments'));
     }
