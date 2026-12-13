@@ -37,6 +37,25 @@ class PublicBookingRepository {
     }
   }
 
+  Future<DoctorDetail> doctorDetail(int id) async {
+    try {
+      final response = await _client.dio.get('/public/doctors/$id');
+      return DoctorDetail.fromJson(response.data['data'] as Map<String, dynamic>);
+    } on DioException catch (e) {
+      throw ApiException.fromDioError(e);
+    }
+  }
+
+  Future<List<HealthPackageOption>> healthPackages() async {
+    try {
+      final response = await _client.dio.get('/public/health-packages');
+      final data = response.data['data'] as List? ?? [];
+      return data.map((e) => HealthPackageOption.fromJson(e as Map<String, dynamic>)).toList();
+    } on DioException catch (e) {
+      throw ApiException.fromDioError(e);
+    }
+  }
+
   Future<PublicBookingReceipt> createBooking(Map<String, dynamic> data) async {
     try {
       final response = await _client.dio.post('/public/bookings', data: data);

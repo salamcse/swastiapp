@@ -42,6 +42,123 @@ class PublicDoctor {
       );
 }
 
+class DaySlotRange {
+  final String start;
+  final String end;
+  DaySlotRange({required this.start, required this.end});
+
+  factory DaySlotRange.fromJson(Map<String, dynamic> json) => DaySlotRange(
+        start: json['start']?.toString() ?? '',
+        end: json['end']?.toString() ?? '',
+      );
+}
+
+class DoctorScheduleSlot {
+  final int id;
+  final String availableDate;
+  final String startTime;
+  final String endTime;
+  final int slotDuration;
+
+  DoctorScheduleSlot({
+    required this.id,
+    required this.availableDate,
+    required this.startTime,
+    required this.endTime,
+    required this.slotDuration,
+  });
+
+  factory DoctorScheduleSlot.fromJson(Map<String, dynamic> json) {
+    final rawDate = json['available_date']?.toString() ?? '';
+    return DoctorScheduleSlot(
+      id: json['id'] as int,
+      availableDate: rawDate.length >= 10 ? rawDate.substring(0, 10) : rawDate,
+      startTime: json['start_time']?.toString() ?? '',
+      endTime: json['end_time']?.toString() ?? '',
+      slotDuration: json['slot_duration'] as int? ?? 30,
+    );
+  }
+}
+
+class DoctorDetail {
+  final int id;
+  final String name;
+  final int specialtyId;
+  final String? specialtyName;
+  final String? designation;
+  final String? qualifications;
+  final String? bmdcNumber;
+  final String? bio;
+  final String? photo;
+  final int? experienceYears;
+  final double consultationFee;
+  final String consultationMode;
+  final List<String> availableDays;
+  final Map<String, List<DaySlotRange>> dayTimeSlots;
+  final List<DoctorScheduleSlot> schedules;
+
+  DoctorDetail({
+    required this.id,
+    required this.name,
+    required this.specialtyId,
+    this.specialtyName,
+    this.designation,
+    this.qualifications,
+    this.bmdcNumber,
+    this.bio,
+    this.photo,
+    this.experienceYears,
+    required this.consultationFee,
+    required this.consultationMode,
+    required this.availableDays,
+    required this.dayTimeSlots,
+    required this.schedules,
+  });
+
+  factory DoctorDetail.fromJson(Map<String, dynamic> json) {
+    final rawDayTimeSlots = json['day_time_slots'] as Map? ?? {};
+    final dayTimeSlots = <String, List<DaySlotRange>>{};
+    rawDayTimeSlots.forEach((key, value) {
+      dayTimeSlots[key.toString()] =
+          (value as List? ?? []).map((e) => DaySlotRange.fromJson(e as Map<String, dynamic>)).toList();
+    });
+
+    return DoctorDetail(
+      id: json['id'] as int,
+      name: json['name']?.toString() ?? '',
+      specialtyId: json['specialty_id'] as int? ?? 0,
+      specialtyName: (json['specialty'] as Map?)?['name'] as String?,
+      designation: json['designation'] as String?,
+      qualifications: json['qualifications'] as String?,
+      bmdcNumber: json['bmdc_number'] as String?,
+      bio: json['bio'] as String?,
+      photo: json['photo'] as String?,
+      experienceYears: json['experience_years'] as int?,
+      consultationFee: parseMoney(json['consultation_fee']),
+      consultationMode: json['consultation_mode']?.toString() ?? 'online',
+      availableDays: (json['available_days'] as List? ?? []).map((e) => e.toString()).toList(),
+      dayTimeSlots: dayTimeSlots,
+      schedules: (json['schedules'] as List? ?? [])
+          .map((e) => DoctorScheduleSlot.fromJson(e as Map<String, dynamic>))
+          .toList(),
+    );
+  }
+}
+
+class HealthPackageOption {
+  final int id;
+  final String name;
+  final double price;
+
+  HealthPackageOption({required this.id, required this.name, required this.price});
+
+  factory HealthPackageOption.fromJson(Map<String, dynamic> json) => HealthPackageOption(
+        id: json['id'] as int,
+        name: json['name']?.toString() ?? '',
+        price: parseMoney(json['price']),
+      );
+}
+
 class LabTestItem {
   final int id;
   final String name;
