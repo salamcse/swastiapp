@@ -99,6 +99,15 @@ class _DoctorPortalScreenState extends ConsumerState<DoctorPortalScreen> {
         _error = e.firstErrorOrMessage;
         _loading = false;
       });
+    } catch (e) {
+      // Anything else (e.g. a response-shape mismatch while this feature is
+      // new) must still clear the spinner — otherwise the screen is stuck on
+      // "loading" forever with no way out.
+      if (!mounted) return;
+      setState(() {
+        _error = 'Something went wrong loading the Doctor Portal. Tap retry.';
+        _loading = false;
+      });
     }
   }
 
@@ -330,6 +339,8 @@ class _DoctorPortalScreenState extends ConsumerState<DoctorPortalScreen> {
       await _loadPortal(silent: true);
     } on ApiException catch (e) {
       _showSnack(e.firstErrorOrMessage, isError: true);
+    } catch (_) {
+      _showSnack('Could not save the template. Please try again.', isError: true);
     }
   }
 
@@ -340,6 +351,8 @@ class _DoctorPortalScreenState extends ConsumerState<DoctorPortalScreen> {
       await _loadPortal(silent: true);
     } on ApiException catch (e) {
       _showSnack(e.firstErrorOrMessage, isError: true);
+    } catch (_) {
+      _showSnack('Could not delete the template. Please try again.', isError: true);
     }
   }
 
@@ -388,6 +401,8 @@ class _DoctorPortalScreenState extends ConsumerState<DoctorPortalScreen> {
       _showSnack(msg);
     } on ApiException catch (e) {
       _showSnack(e.firstErrorOrMessage, isError: true);
+    } catch (_) {
+      _showSnack('Could not send the SMS. Please try again.', isError: true);
     }
   }
 
@@ -415,6 +430,8 @@ class _DoctorPortalScreenState extends ConsumerState<DoctorPortalScreen> {
       await _loadPortal(silent: true);
     } on ApiException catch (e) {
       _showSnack(e.firstErrorOrMessage, isError: true);
+    } catch (_) {
+      _showSnack('Could not delete the draft. Please try again.', isError: true);
     }
   }
 
@@ -494,6 +511,8 @@ class _DoctorPortalScreenState extends ConsumerState<DoctorPortalScreen> {
       }
     } on ApiException catch (e) {
       _showSnack(e.firstErrorOrMessage, isError: true);
+    } catch (_) {
+      _showSnack('Could not save the prescription. Please try again.', isError: true);
     } finally {
       if (mounted) setState(() => _submitting = false);
     }

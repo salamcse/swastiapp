@@ -34,6 +34,8 @@ class AuthController extends StateNotifier<AuthState> {
   }
 
   Future<void> _restoreSession() async {
+    // TokenStorage never hangs or throws — a failed/timed-out read just
+    // comes back as null, same as "no session saved".
     final token = await _tokenStorage.readToken();
     if (token == null) {
       state = state.copyWith(status: AuthStatus.unauthenticated);
