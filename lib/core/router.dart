@@ -11,6 +11,10 @@ import '../features/auth/screens/reset_password_screen.dart';
 import '../features/auth/screens/splash_screen.dart';
 import '../features/auth/screens/two_factor_screen.dart';
 import '../features/auth/screens/welcome_screen.dart';
+import '../features/booking/screens/book_doctor_screen.dart';
+import '../features/booking/screens/book_test_screen.dart';
+import '../features/booking/screens/booking_confirmation_screen.dart';
+import '../features/booking/screens/track_order_screen.dart';
 import '../features/bookings/screens/booking_detail_screen.dart';
 import '../features/bookings/screens/booking_form_screen.dart';
 import '../features/bookings/screens/bookings_screen.dart';
@@ -40,6 +44,7 @@ import '../features/service_provider/screens/assignments_screen.dart';
 import '../models/booking_assignment.dart';
 import '../models/patient.dart';
 import '../models/provider.dart';
+import '../models/public_booking.dart';
 import 'providers.dart';
 
 class _RouterRefreshNotifier extends ChangeNotifier {
@@ -65,6 +70,10 @@ final routerProvider = Provider<GoRouter>((ref) {
         '/reset-password',
         '/doctor-register',
         '/nurse-register',
+        '/book-test',
+        '/book-doctor',
+        '/booking-confirmation',
+        '/track-order',
       ];
 
       if (auth.status == AuthStatus.unknown) {
@@ -109,6 +118,15 @@ final routerProvider = Provider<GoRouter>((ref) {
         ),
       ),
       GoRoute(path: '/home', builder: (context, state) => const HomeScreen()),
+
+      // Public self-service booking — no login needed, same as the website.
+      GoRoute(path: '/book-test', builder: (context, state) => const BookTestScreen()),
+      GoRoute(path: '/book-doctor', builder: (context, state) => const BookDoctorScreen()),
+      GoRoute(
+        path: '/booking-confirmation',
+        builder: (context, state) => BookingConfirmationScreen(receipt: state.extra as PublicBookingReceipt),
+      ),
+      GoRoute(path: '/track-order', builder: (context, state) => const TrackOrderScreen()),
 
       // Service provider self-service.
       GoRoute(path: '/assignments', builder: (context, state) => const AssignmentsScreen()),
