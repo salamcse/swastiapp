@@ -14,14 +14,7 @@ class MultipartBuilder {
     final formData = FormData();
 
     fields.forEach((key, value) {
-      if (value == null) return;
-      if (value is List) {
-        for (final item in value) {
-          formData.fields.add(MapEntry('$key[]', item.toString()));
-        }
-      } else {
-        formData.fields.add(MapEntry(key, value.toString()));
-      }
+      _addField(formData, key, value);
     });
 
     for (final entry in singleFiles.entries) {
@@ -41,5 +34,25 @@ class MultipartBuilder {
     }
 
     return formData;
+  }
+
+  static void _addField(FormData formData, String key, dynamic value) {
+    if (value == null) return;
+    if (value is Map) {
+      value.forEach((subKey, subVal) {
+        _addField(formData, '$key[$subKey]', subVal);
+      });
+    } else if (value is List) {
+      for (int i = 0; i < value.length; i++) {
+        final item = value[i];
+        if (item is Map || item is List) {
+          _addField(formData, '$key[$i]', item);
+        } else if (item != null) {
+          formData.fields.add(MapEntry('$key[]', item.toString()));
+        }
+      }
+    } else {
+      formData.fields.add(MapEntry(key, value.toString()));
+    }
   }
 }

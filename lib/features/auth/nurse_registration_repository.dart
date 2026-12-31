@@ -24,7 +24,10 @@ class NurseRegistrationRepository {
     try {
       final formData = await MultipartBuilder.build(
         fields: fields,
-        singleFiles: {'nid_front': nidFront, 'nid_back': nidBack},
+        singleFiles: {
+          'nid_front': nidFront,
+          'nid_back': nidBack,
+        },
         multiFiles: {
           'educational_certificates': educationalCertificates,
           'training_certificates': trainingCertificates,

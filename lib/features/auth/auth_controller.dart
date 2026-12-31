@@ -93,6 +93,22 @@ class AuthController extends StateNotifier<AuthState> {
         passwordConfirmation: passwordConfirmation,
       );
 
+  Future<void> updateProfile({required String name, required String email}) async {
+    final updated = await _repository.updateProfile(name: name, email: email);
+    state = state.copyWith(user: updated);
+  }
+
+  Future<void> updatePassword({
+    required String currentPassword,
+    required String password,
+    required String passwordConfirmation,
+  }) =>
+      _repository.updatePassword(
+        currentPassword: currentPassword,
+        password: password,
+        passwordConfirmation: passwordConfirmation,
+      );
+
   Future<void> logout() async {
     await _repository.logout();
     await _tokenStorage.clearToken();

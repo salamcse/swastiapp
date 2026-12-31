@@ -27,6 +27,7 @@ class DoctorRegistrationRepository {
   /// certificate uploads (stored privately server-side, admin-reviewed).
   Future<void> register(
     Map<String, dynamic> fields, {
+    File? photo,
     required File nidFront,
     required File nidBack,
     required List<File> educationalCertificates,
@@ -35,7 +36,11 @@ class DoctorRegistrationRepository {
     try {
       final formData = await MultipartBuilder.build(
         fields: fields,
-        singleFiles: {'nid_front': nidFront, 'nid_back': nidBack},
+        singleFiles: {
+          if (photo != null) 'photo': photo,
+          'nid_front': nidFront,
+          'nid_back': nidBack,
+        },
         multiFiles: {
           'educational_certificates': educationalCertificates,
           'training_certificates': trainingCertificates,

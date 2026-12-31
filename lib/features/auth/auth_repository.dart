@@ -88,6 +88,34 @@ class AuthRepository {
     }
   }
 
+  Future<User> updateProfile({required String name, required String email}) async {
+    try {
+      final response = await _client.dio.patch('/auth/profile', data: {
+        'name': name,
+        'email': email,
+      });
+      return User.fromJson(response.data['data'] as Map<String, dynamic>);
+    } on DioException catch (e) {
+      throw ApiException.fromDioError(e);
+    }
+  }
+
+  Future<void> updatePassword({
+    required String currentPassword,
+    required String password,
+    required String passwordConfirmation,
+  }) async {
+    try {
+      await _client.dio.put('/auth/password', data: {
+        'current_password': currentPassword,
+        'password': password,
+        'password_confirmation': passwordConfirmation,
+      });
+    } on DioException catch (e) {
+      throw ApiException.fromDioError(e);
+    }
+  }
+
   Future<void> logout() async {
     try {
       await _client.dio.post('/auth/logout');

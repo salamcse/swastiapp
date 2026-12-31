@@ -1,4 +1,5 @@
 import '../core/app_config.dart';
+import 'specialty.dart';
 
 /// Structured clinical pad types and catalogs mirroring
 /// `bdhealthplus_new/resources/js/components/doctor/rx-catalog.ts`
@@ -628,6 +629,59 @@ class PrescriptionPadData {
       };
 }
 
+class KycFileItem {
+  final int fileId;
+  final String name;
+
+  const KycFileItem({required this.fileId, required this.name});
+
+  bool get isImage => RegExp(r'\.(jpe?g|png|webp|gif|bmp)$', caseSensitive: false).hasMatch(name);
+
+  factory KycFileItem.fromJson(Map<String, dynamic> json) => KycFileItem(
+        fileId: (json['file_id'] as num?)?.toInt() ?? 0,
+        name: _str(json['name']),
+      );
+}
+
+class DoctorKycDocuments {
+  final KycFileItem? cv;
+  final KycFileItem? nidFront;
+  final KycFileItem? nidBack;
+  final List<KycFileItem> educationalCertificates;
+  final List<KycFileItem> trainingCertificates;
+
+  const DoctorKycDocuments({
+    this.cv,
+    this.nidFront,
+    this.nidBack,
+    this.educationalCertificates = const [],
+    this.trainingCertificates = const [],
+  });
+
+  int get totalCount =>
+      (cv != null && cv!.fileId > 0 ? 1 : 0) +
+      (nidFront != null && nidFront!.fileId > 0 ? 1 : 0) +
+      (nidBack != null && nidBack!.fileId > 0 ? 1 : 0) +
+      educationalCertificates.length +
+      trainingCertificates.length;
+
+  factory DoctorKycDocuments.fromJson(Map<String, dynamic> json) => DoctorKycDocuments(
+        cv: json['cv'] is Map<String, dynamic> ? KycFileItem.fromJson(json['cv']) : null,
+        nidFront: json['nid_front'] is Map<String, dynamic> ? KycFileItem.fromJson(json['nid_front']) : null,
+        nidBack: json['nid_back'] is Map<String, dynamic> ? KycFileItem.fromJson(json['nid_back']) : null,
+        educationalCertificates: (json['educational_certificates'] as List? ?? [])
+            .whereType<Map<String, dynamic>>()
+            .map(KycFileItem.fromJson)
+            .where((f) => f.fileId > 0)
+            .toList(),
+        trainingCertificates: (json['training_certificates'] as List? ?? [])
+            .whereType<Map<String, dynamic>>()
+            .map(KycFileItem.fromJson)
+            .where((f) => f.fileId > 0)
+            .toList(),
+      );
+}
+
 class DoctorProfile {
   final int id;
   final String name;
@@ -637,13 +691,26 @@ class DoctorProfile {
   final String? designation;
   final String? qualifications;
   final String? bmdcNumber;
+  final String? referralCode;
   final String? consultationMode;
   final num consultationFee;
+  final int? experienceYears;
+  final String? bio;
   final List<String> availableDays;
   final Map<String, List<Map<String, String>>> dayTimeSlots;
+  final int? specialtyId;
   final String? specialtyName;
+  final String? providerCode;
   final String? serviceArea;
   final String? currentHospital;
+  final String? nidNumber;
+  final String? payoutMethod;
+  final String? bkashNumber;
+  final String? bankName;
+  final String? bankAccountName;
+  final String? bankAccountNumber;
+  final String? bankBranch;
+  final DoctorKycDocuments? kycDocuments;
 
   const DoctorProfile({
     required this.id,
@@ -654,13 +721,26 @@ class DoctorProfile {
     this.designation,
     this.qualifications,
     this.bmdcNumber,
+    this.referralCode,
     this.consultationMode,
     this.consultationFee = 0,
+    this.experienceYears,
+    this.bio,
     this.availableDays = const [],
     this.dayTimeSlots = const {},
+    this.specialtyId,
     this.specialtyName,
+    this.providerCode,
     this.serviceArea,
     this.currentHospital,
+    this.nidNumber,
+    this.payoutMethod,
+    this.bkashNumber,
+    this.bankName,
+    this.bankAccountName,
+    this.bankAccountNumber,
+    this.bankBranch,
+    this.kycDocuments,
   });
 
   factory DoctorProfile.fromJson(Map<String, dynamic> json) {
@@ -678,6 +758,7 @@ class DoctorProfile {
     }
     final specialty = json['specialty'] is Map<String, dynamic> ? json['specialty'] as Map<String, dynamic> : null;
     final provider = json['provider'] is Map<String, dynamic> ? json['provider'] as Map<String, dynamic> : null;
+    final rawKyc = provider?['kyc_documents'];
 
     return DoctorProfile(
       id: (json['id'] as num?)?.toInt() ?? 0,
@@ -688,15 +769,28 @@ class DoctorProfile {
       designation: json['designation'] as String?,
       qualifications: json['qualifications'] as String?,
       bmdcNumber: json['bmdc_number'] as String?,
+      referralCode: json['referral_code'] as String?,
       consultationMode: json['consultation_mode'] as String?,
       consultationFee: json['consultation_fee'] is num
           ? json['consultation_fee'] as num
           : num.tryParse(_str(json['consultation_fee'])) ?? 0,
+      experienceYears: (json['experience_years'] as num?)?.toInt(),
+      bio: json['bio'] as String?,
       availableDays: (json['available_days'] as List? ?? []).map((e) => e.toString()).toList(),
       dayTimeSlots: parsedSlots,
+      specialtyId: (specialty?['id'] as num?)?.toInt() ?? (json['specialty_id'] as num?)?.toInt(),
       specialtyName: specialty?['name'] as String?,
+      providerCode: provider?['provider_code'] as String?,
       serviceArea: provider?['service_area'] as String?,
       currentHospital: provider?['current_hospital'] as String?,
+      nidNumber: provider?['nid_number'] as String?,
+      payoutMethod: provider?['payout_method'] as String?,
+      bkashNumber: provider?['bkash_number'] as String?,
+      bankName: provider?['bank_name'] as String?,
+      bankAccountName: provider?['bank_account_name'] as String?,
+      bankAccountNumber: provider?['bank_account_number'] as String?,
+      bankBranch: provider?['bank_branch'] as String?,
+      kycDocuments: rawKyc is Map<String, dynamic> ? DoctorKycDocuments.fromJson(rawKyc) : null,
     );
   }
 
@@ -982,13 +1076,54 @@ class DbPrescriptionTemplate {
       );
 }
 
+class DoctorAffiliateSummary {
+  final String affiliateCode;
+  final String status;
+  final double doctorBonusAmount;
+  final double nurseBonusAmount;
+  final int approvedDoctors;
+  final int approvedNurses;
+  final int pendingReferrals;
+  final double totalEarned;
+  final double unpaidBalance;
+  final double totalPaid;
+
+  const DoctorAffiliateSummary({
+    required this.affiliateCode,
+    this.status = 'approved',
+    this.doctorBonusAmount = 0,
+    this.nurseBonusAmount = 0,
+    this.approvedDoctors = 0,
+    this.approvedNurses = 0,
+    this.pendingReferrals = 0,
+    this.totalEarned = 0,
+    this.unpaidBalance = 0,
+    this.totalPaid = 0,
+  });
+
+  factory DoctorAffiliateSummary.fromJson(Map<String, dynamic> json) => DoctorAffiliateSummary(
+        affiliateCode: _str(json['affiliate_code']),
+        status: _str(json['status'], 'approved'),
+        doctorBonusAmount: (json['doctor_bonus_amount'] as num?)?.toDouble() ?? 0,
+        nurseBonusAmount: (json['nurse_bonus_amount'] as num?)?.toDouble() ?? 0,
+        approvedDoctors: (json['approved_doctors'] as num?)?.toInt() ?? 0,
+        approvedNurses: (json['approved_nurses'] as num?)?.toInt() ?? 0,
+        pendingReferrals: (json['pending_referrals'] as num?)?.toInt() ?? 0,
+        totalEarned: (json['total_earned'] as num?)?.toDouble() ?? 0,
+        unpaidBalance: (json['unpaid_balance'] as num?)?.toDouble() ?? 0,
+        totalPaid: (json['total_paid'] as num?)?.toDouble() ?? 0,
+      );
+}
+
 class DoctorPortalData {
   final DoctorProfile doctor;
   final List<DoctorPatient> patients;
   final List<DoctorPrescription> prescriptions;
   final List<DoctorAppointment> appointments;
   final List<DbPrescriptionTemplate> templates;
+  final List<Specialty> specialties;
   final Map<String, String> site;
+  final DoctorAffiliateSummary? affiliateSummary;
 
   const DoctorPortalData({
     required this.doctor,
@@ -996,7 +1131,9 @@ class DoctorPortalData {
     required this.prescriptions,
     required this.appointments,
     required this.templates,
+    this.specialties = const [],
     required this.site,
+    this.affiliateSummary,
   });
 
   factory DoctorPortalData.fromJson(Map<String, dynamic> json) {
@@ -1025,7 +1162,14 @@ class DoctorPortalData {
           .whereType<Map<String, dynamic>>()
           .map(DbPrescriptionTemplate.fromJson)
           .toList(),
+      specialties: (json['specialties'] as List? ?? [])
+          .whereType<Map<String, dynamic>>()
+          .map(Specialty.fromJson)
+          .toList(),
       site: siteMap,
+      affiliateSummary: json['affiliate_summary'] is Map<String, dynamic>
+          ? DoctorAffiliateSummary.fromJson(json['affiliate_summary'] as Map<String, dynamic>)
+          : null,
     );
   }
 }

@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
 import '../../../core/api_exception.dart';
@@ -10,10 +9,13 @@ import '../../../core/providers.dart';
 import '../../../models/doctor_portal.dart';
 import '../../../widgets/error_banner.dart';
 import '../../../widgets/status_chip.dart';
+import '../../../widgets/whatsapp_call_sheet.dart';
 import '../doctor_portal_repository.dart';
 import '../rx_catalog.dart';
+import '../widgets/doctor_profile_panel.dart';
 import '../widgets/rx_clinical_pickers.dart';
 import '../widgets/rx_medicine_followup_pickers.dart';
+import 'doctor_settings_screen.dart';
 import 'prescription_print_screen.dart';
 
 /// Complete Doctor Portal matching `bdhealthplus_new`'s web `/doctor` portal:
@@ -747,7 +749,6 @@ class _DoctorPortalScreenState extends ConsumerState<DoctorPortalScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final user = ref.watch(authControllerProvider).user;
     final apptCount = _portal?.appointments.length ?? 0;
     final rxCount = _portal?.prescriptions.length ?? 0;
 
@@ -761,19 +762,32 @@ class _DoctorPortalScreenState extends ConsumerState<DoctorPortalScreen> {
               ? 'Booked Patients'
               : _tabIndex == 1
                   ? 'Digital Rx Pad'
-                  : 'Prescriptions',
+                  : _tabIndex == 2
+                      ? 'Prescriptions'
+                      : 'Doctor Profile',
         ),
         actions: [
-          if (user?.isProvider == true)
-            IconButton(
-              icon: const Icon(Icons.assignment_turned_in_outlined),
-              tooltip: 'My Jobs',
-              onPressed: () => context.push('/assignments'),
-            ),
+          IconButton(
+            icon: const Icon(Icons.video_call_outlined),
+            tooltip: 'WhatsApp video call (any number)',
+            onPressed: () => showWhatsAppCallSheet(context, ref, initialPhone: ''),
+          ),
           IconButton(
             icon: const Icon(Icons.refresh),
             tooltip: 'Refresh',
             onPressed: () => _loadPortal(),
+          ),
+          IconButton(
+            icon: const Icon(Icons.person_outline),
+            tooltip: 'Profile & Settings',
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute(
+                builder: (_) => DoctorSettingsScreen(
+                  doctor: _portal?.doctor,
+                  affiliateSummary: _portal?.affiliateSummary,
+                ),
+              ),
+            ),
           ),
           if (widget.isRootHome)
             IconButton(
@@ -837,6 +851,20 @@ class _DoctorPortalScreenState extends ConsumerState<DoctorPortalScreen> {
                           _buildBookedPatientsView(_portal!),
                           _buildPrescriptionPadView(_portal!),
                           _buildPrescriptionsHistoryView(_portal!),
+                          DoctorProfilePanel(
+                            doctor: _portal!.doctor,
+                            specialties: _portal!.specialties,
+                            affiliateSummary: _portal!.affiliateSummary,
+                            onProfileSaved: () => _loadPortal(silent: true),
+                            onOpenSecuritySettings: () => Navigator.of(context).push(
+                              MaterialPageRoute(
+                                builder: (_) => DoctorSettingsScreen(
+                                  doctor: _portal?.doctor,
+                                  affiliateSummary: _portal?.affiliateSummary,
+                                ),
+                              ),
+                            ),
+                          ),
                         ],
                       ),
                     ),
@@ -876,6 +904,11 @@ class _DoctorPortalScreenState extends ConsumerState<DoctorPortalScreen> {
               child: const Icon(Icons.description),
             ),
             label: 'History',
+          ),
+          const NavigationDestination(
+            icon: Icon(Icons.person_outline),
+            selectedIcon: Icon(Icons.person),
+            label: 'Profile',
           ),
         ],
       ),
@@ -969,6 +1002,10 @@ class _DoctorPortalScreenState extends ConsumerState<DoctorPortalScreen> {
               ),
             ),
           ),
+          if (portal.affiliateSummary != null && portal.affiliateSummary!.affiliateCode.isNotEmpty) ...[
+            const SizedBox(height: 10),
+            _buildReferralCard(portal.affiliateSummary!),
+          ],
           const SizedBox(height: 12),
 
           // Search Box
@@ -1025,6 +1062,48 @@ class _DoctorPortalScreenState extends ConsumerState<DoctorPortalScreen> {
           else
             for (final appt in filtered) _buildAppointmentCard(appt, portal),
         ],
+      ),
+    );
+  }
+
+  Widget _buildReferralCard(DoctorAffiliateSummary aff) {
+    return Card(
+      color: const Color(0xFFFFF8F3),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(12),
+        side: const BorderSide(color: AppColors.brandLight),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: Row(
+          children: [
+            const Icon(Icons.card_giftcard, color: AppColors.brand, size: 22),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Referral ID: ${aff.affiliateCode}',
+                    style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: AppColors.brandDark),
+                  ),
+                  Text(
+                    'Earned: ৳${aff.totalEarned.toStringAsFixed(0)} · Unpaid: ৳${aff.unpaidBalance.toStringAsFixed(0)} · Dr: ${aff.approvedDoctors}, Nurse: ${aff.approvedNurses}${aff.pendingReferrals > 0 ? ' (${aff.pendingReferrals} pending)' : ''}',
+                    style: TextStyle(fontSize: 11, color: Colors.grey.shade700),
+                  ),
+                ],
+              ),
+            ),
+            IconButton(
+              icon: const Icon(Icons.copy, size: 18, color: AppColors.brand),
+              tooltip: 'Copy Referral ID',
+              onPressed: () {
+                Clipboard.setData(ClipboardData(text: aff.affiliateCode));
+                _showSnack('Referral ID ${aff.affiliateCode} copied.');
+              },
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -1147,17 +1226,19 @@ class _DoctorPortalScreenState extends ConsumerState<DoctorPortalScreen> {
                 ),
               ],
               const SizedBox(height: 10),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.end,
+              Wrap(
+                alignment: WrapAlignment.end,
+                spacing: 8,
+                runSpacing: 8,
                 children: [
-                  if (latestSummary != null) ...[
+                  if (displayPhone.isNotEmpty)
+                    WhatsAppCallButton(phone: displayPhone, patientName: displayName, roomSeed: appt.bookingCode),
+                  if (latestSummary != null)
                     OutlinedButton.icon(
                       onPressed: () => _openPrintById(latestSummary.id),
                       icon: const Icon(Icons.print_outlined, size: 16),
                       label: const Text('Print', style: TextStyle(fontSize: 12)),
                     ),
-                    const SizedBox(width: 8),
-                  ],
                   FilledButton.icon(
                     style: FilledButton.styleFrom(backgroundColor: kRxBlue),
                     onPressed: () => latestFull != null ? _openPadForEdit(latestFull) : _openPadForBooking(appt),

@@ -40,10 +40,15 @@ class _DoctorRegisterScreenState extends ConsumerState<DoctorRegisterScreen> {
   final _bankBranch = TextEditingController();
   final _nidNumber = TextEditingController();
   final _bio = TextEditingController();
+  final _affiliateRef = TextEditingController();
   String _consultationMode = 'online';
   String _payoutMethod = 'bkash';
   final Set<String> _availableDays = {'Sat', 'Sun', 'Mon', 'Tue', 'Wed', 'Thu'};
+  final Map<String, List<Map<String, String>>> _dayTimeSlots = {
+    for (final d in _weekDays) d: [{'start': '10:00', 'end': '17:00'}],
+  };
 
+  File? _photo;
   File? _nidFront;
   File? _nidBack;
   List<File> _educationalCertificates = [];
@@ -62,6 +67,31 @@ class _DoctorRegisterScreenState extends ConsumerState<DoctorRegisterScreen> {
     _loadSpecialties();
   }
 
+  @override
+  void dispose() {
+    _name.dispose();
+    _email.dispose();
+    _phone.dispose();
+    _password.dispose();
+    _passwordConfirmation.dispose();
+    _bmdcNumber.dispose();
+    _qualifications.dispose();
+    _designation.dispose();
+    _experienceYears.dispose();
+    _consultationFee.dispose();
+    _serviceArea.dispose();
+    _currentHospital.dispose();
+    _bkashNumber.dispose();
+    _bankName.dispose();
+    _bankAccountName.dispose();
+    _bankAccountNumber.dispose();
+    _bankBranch.dispose();
+    _nidNumber.dispose();
+    _bio.dispose();
+    _affiliateRef.dispose();
+    super.dispose();
+  }
+
   Future<void> _loadSpecialties() async {
     try {
       final specialties = await ref.read(doctorRegistrationRepositoryProvider).specialties();
@@ -74,6 +104,21 @@ class _DoctorRegisterScreenState extends ConsumerState<DoctorRegisterScreen> {
     } finally {
       setState(() => _isLoadingSpecialties = false);
     }
+  }
+
+  Future<void> _pickSlotTime(String day, int slotIndex, String field) async {
+    final current = _dayTimeSlots[day]![slotIndex][field] ?? (field == 'start' ? '10:00' : '17:00');
+    final parts = current.split(':');
+    final initial = TimeOfDay(
+      hour: int.tryParse(parts.isNotEmpty ? parts[0] : '10') ?? 10,
+      minute: int.tryParse(parts.length > 1 ? parts[1] : '0') ?? 0,
+    );
+    final picked = await showTimePicker(context: context, initialTime: initial);
+    if (picked == null) return;
+    final formatted = '${picked.hour.toString().padLeft(2, '0')}:${picked.minute.toString().padLeft(2, '0')}';
+    setState(() {
+      _dayTimeSlots[day]![slotIndex][field] = formatted;
+    });
   }
 
   Future<void> _submit() async {
@@ -125,8 +170,13 @@ class _DoctorRegisterScreenState extends ConsumerState<DoctorRegisterScreen> {
           },
           'nid_number': _nidNumber.text.trim(),
           'bio': _bio.text.trim(),
+          if (_affiliateRef.text.trim().isNotEmpty) 'affiliate_ref': _affiliateRef.text.trim(),
           'available_days': _availableDays.toList(),
+          'day_time_slots': {
+            for (final day in _availableDays) day: _dayTimeSlots[day] ?? [{'start': '10:00', 'end': '17:00'}],
+          },
         },
+        photo: _photo,
         nidFront: _nidFront!,
         nidBack: _nidBack!,
         educationalCertificates: _educationalCertificates,
@@ -321,6 +371,12 @@ class _DoctorRegisterScreenState extends ConsumerState<DoctorRegisterScreen> {
                   ),
                   const SizedBox(height: 12),
                   SingleDocumentPickerField(
+                    label: 'Profile photo (optional)',
+                    value: _photo,
+                    onChanged: (f) => setState(() => _photo = f),
+                  ),
+                  const SizedBox(height: 12),
+                  SingleDocumentPickerField(
                     label: 'NID front photo *',
                     value: _nidFront,
                     onChanged: (f) => setState(() => _nidFront = f),
@@ -355,12 +411,75 @@ class _DoctorRegisterScreenState extends ConsumerState<DoctorRegisterScreen> {
                               onSelected: (selected) => setState(() {
                                 if (selected) {
                                   _availableDays.add(day);
+                                  _dayTimeSlots.putIfAbsent(day, () => [{'start': '10:00', 'end': '17:00'}]);
                                 } else {
                                   _availableDays.remove(day);
                                 }
                               }),
                             ))
                         .toList(),
+                  ),
+                  if (_availableDays.isNotEmpty) ...[
+                    const SizedBox(height: 12),
+                    const Text('Day-wise time slots', style: TextStyle(fontWeight: FontWeight.w600)),
+                    const SizedBox(height: 6),
+                    for (final day in _weekDays.where(_availableDays.contains))
+                      Card(
+                        margin: const EdgeInsets.only(bottom: 8),
+                        child: Padding(
+                          padding: const EdgeInsets.all(10),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(
+                                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                children: [
+                                  Text(day, style: const TextStyle(fontWeight: FontWeight.bold)),
+                                  TextButton.icon(
+                                    onPressed: () => setState(() {
+                                      _dayTimeSlots[day]!.add({'start': '18:00', 'end': '21:00'});
+                                    }),
+                                    icon: const Icon(Icons.add, size: 16),
+                                    label: const Text('Add slot', style: TextStyle(fontSize: 12)),
+                                  ),
+                                ],
+                              ),
+                              for (int i = 0; i < (_dayTimeSlots[day]?.length ?? 0); i++)
+                                Row(
+                                  children: [
+                                    Expanded(
+                                      child: OutlinedButton(
+                                        onPressed: () => _pickSlotTime(day, i, 'start'),
+                                        child: Text('From ${_dayTimeSlots[day]![i]['start']}'),
+                                      ),
+                                    ),
+                                    const Padding(padding: EdgeInsets.symmetric(horizontal: 6), child: Text('–')),
+                                    Expanded(
+                                      child: OutlinedButton(
+                                        onPressed: () => _pickSlotTime(day, i, 'end'),
+                                        child: Text('To ${_dayTimeSlots[day]![i]['end']}'),
+                                      ),
+                                    ),
+                                    if (_dayTimeSlots[day]!.length > 1)
+                                      IconButton(
+                                        icon: const Icon(Icons.delete_outline, color: Colors.red, size: 18),
+                                        onPressed: () => setState(() => _dayTimeSlots[day]!.removeAt(i)),
+                                      ),
+                                  ],
+                                ),
+                            ],
+                          ),
+                        ),
+                      ),
+                  ],
+                  const SizedBox(height: 16),
+                  TextFormField(
+                    controller: _affiliateRef,
+                    decoration: const InputDecoration(
+                      labelText: 'Referral / Affiliate ID (optional)',
+                      hintText: 'e.g. SD-XXXXX or SN-XXXXX',
+                      border: OutlineInputBorder(),
+                    ),
                   ),
                   const SizedBox(height: 16),
                   TextFormField(

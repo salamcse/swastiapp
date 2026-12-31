@@ -37,11 +37,11 @@ class _NurseRegisterScreenState extends ConsumerState<NurseRegisterScreen> {
   final _bankBranch = TextEditingController();
   final _nidNumber = TextEditingController();
   final _bio = TextEditingController();
-  final _emergencyContact = TextEditingController();
   final _nursingSpecialties = TextEditingController();
-  final _notes = TextEditingController();
+  final _emergencyContact = TextEditingController();
+  final _affiliateRef = TextEditingController();
   String _payoutMethod = 'bkash';
-  final Set<String> _availableDays = {..._weekDays};
+  final Set<String> _availableDays = {'Sat', 'Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri'};
 
   File? _nidFront;
   File? _nidBack;
@@ -51,6 +51,31 @@ class _NurseRegisterScreenState extends ConsumerState<NurseRegisterScreen> {
   bool _isSubmitting = false;
   String? _error;
   bool _submitted = false;
+
+  @override
+  void dispose() {
+    _name.dispose();
+    _email.dispose();
+    _phone.dispose();
+    _password.dispose();
+    _passwordConfirmation.dispose();
+    _registrationNumber.dispose();
+    _qualification.dispose();
+    _experienceYears.dispose();
+    _serviceArea.dispose();
+    _currentHospital.dispose();
+    _bkashNumber.dispose();
+    _bankName.dispose();
+    _bankAccountName.dispose();
+    _bankAccountNumber.dispose();
+    _bankBranch.dispose();
+    _nidNumber.dispose();
+    _bio.dispose();
+    _nursingSpecialties.dispose();
+    _emergencyContact.dispose();
+    _affiliateRef.dispose();
+    super.dispose();
+  }
 
   Future<void> _submit() async {
     if (!_formKey.currentState!.validate()) return;
@@ -93,11 +118,11 @@ class _NurseRegisterScreenState extends ConsumerState<NurseRegisterScreen> {
           },
           'nid_number': _nidNumber.text.trim(),
           'bio': _bio.text.trim(),
-          if (_emergencyContact.text.isNotEmpty) 'emergency_contact': _emergencyContact.text.trim(),
-          if (_nursingSpecialties.text.isNotEmpty)
-            'nursing_specialties': _nursingSpecialties.text.split(',').map((s) => s.trim()).where((s) => s.isNotEmpty).toList(),
+          if (_emergencyContact.text.trim().isNotEmpty) 'emergency_contact': _emergencyContact.text.trim(),
+          if (_nursingSpecialties.text.trim().isNotEmpty)
+            'nursing_specialties': _nursingSpecialties.text.split(',').map((e) => e.trim()).where((e) => e.isNotEmpty).toList(),
           'available_days': _availableDays.toList(),
-          if (_notes.text.isNotEmpty) 'notes': _notes.text.trim(),
+          if (_affiliateRef.text.trim().isNotEmpty) 'affiliate_ref': _affiliateRef.text.trim(),
         },
         nidFront: _nidFront!,
         nidBack: _nidBack!,
@@ -209,6 +234,15 @@ class _NurseRegisterScreenState extends ConsumerState<NurseRegisterScreen> {
               decoration: const InputDecoration(labelText: 'Current hospital / workplace *', border: OutlineInputBorder()),
               validator: (v) => (v == null || v.isEmpty) ? 'Required' : null,
             ),
+            const SizedBox(height: 12),
+            TextFormField(
+              controller: _nursingSpecialties,
+              decoration: const InputDecoration(
+                labelText: 'Nursing specialties (comma separated)',
+                hintText: 'e.g. Wound Care, ICU, Pediatric Care',
+                border: OutlineInputBorder(),
+              ),
+            ),
             const SizedBox(height: 16),
             const Text('Payout method', style: TextStyle(fontWeight: FontWeight.w600)),
             RadioListTile<String>(
@@ -285,20 +319,6 @@ class _NurseRegisterScreenState extends ConsumerState<NurseRegisterScreen> {
               values: _trainingCertificates,
               onChanged: (files) => setState(() => _trainingCertificates = files),
             ),
-            const SizedBox(height: 12),
-            TextFormField(
-              controller: _emergencyContact,
-              decoration: const InputDecoration(labelText: 'Emergency contact', border: OutlineInputBorder()),
-            ),
-            const SizedBox(height: 12),
-            TextFormField(
-              controller: _nursingSpecialties,
-              decoration: const InputDecoration(
-                labelText: 'Nursing specialties',
-                hintText: 'e.g. wound care, geriatric care',
-                border: OutlineInputBorder(),
-              ),
-            ),
             const SizedBox(height: 16),
             const Text('Available days', style: TextStyle(fontWeight: FontWeight.w600)),
             const SizedBox(height: 8),
@@ -320,16 +340,24 @@ class _NurseRegisterScreenState extends ConsumerState<NurseRegisterScreen> {
             ),
             const SizedBox(height: 16),
             TextFormField(
+              controller: _emergencyContact,
+              decoration: const InputDecoration(labelText: 'Emergency contact (optional)', border: OutlineInputBorder()),
+            ),
+            const SizedBox(height: 12),
+            TextFormField(
+              controller: _affiliateRef,
+              decoration: const InputDecoration(
+                labelText: 'Referral / Affiliate ID (optional)',
+                hintText: 'e.g. SD-XXXXX or SN-XXXXX',
+                border: OutlineInputBorder(),
+              ),
+            ),
+            const SizedBox(height: 16),
+            TextFormField(
               controller: _bio,
               decoration: const InputDecoration(labelText: 'Bio *', border: OutlineInputBorder()),
               maxLines: 3,
               validator: (v) => (v == null || v.isEmpty) ? 'Required' : null,
-            ),
-            const SizedBox(height: 12),
-            TextFormField(
-              controller: _notes,
-              decoration: const InputDecoration(labelText: 'Notes', border: OutlineInputBorder()),
-              maxLines: 3,
             ),
             const SizedBox(height: 20),
             LoadingButton(isLoading: _isSubmitting, onPressed: _submit, label: 'Submit registration'),
