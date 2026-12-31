@@ -58,6 +58,11 @@ class _VideoCallScreenState extends State<VideoCallScreen> {
     ));
 
     await engine.enableVideo();
+    // Agora doesn't reliably default to the loudspeaker for a video call on
+    // every Android OEM skin — without this, audio can silently route to the
+    // earpiece, which sounds like "no audio" to someone holding the phone
+    // normally (not up to their ear) to look at the video.
+    await engine.setEnableSpeakerphone(true);
     await engine.startPreview();
     await engine.joinChannel(
       token: widget.session.token,
